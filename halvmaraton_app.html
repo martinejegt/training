@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Halvmaraton">
+<title>Halvmaraton 1:45</title>
+<style>
+  :root {
+    --bg: #f8f7f4;
+    --card: #ffffff;
+    --border: rgba(0,0,0,0.08);
+    --border-mid: rgba(0,0,0,0.15);
+    --text: #1a1a1a;
+    --muted: #888;
+    --subtle: #f2f1ee;
+    --interval: #2B7FE8;
+    --interval-bg: #EAF2FD;
+    --interval-text: #1558b0;
+    --easy: #1D9E75;
+    --easy-bg: #E6F7F1;
+    --easy-text: #0d6b4e;
+    --longrun: #D97706;
+    --longrun-bg: #FEF3E2;
+    --longrun-text: #92510a;
+    --raceday: #7C3AED;
+    --raceday-bg: #EDE9FE;
+    --raceday-text: #4c1d95;
+    --today-ring: #1D9E75;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-top: env(safe-area-inset-top, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111110;
+      --card: #1c1c1a;
+      --border: rgba(255,255,255,0.08);
+      --border-mid: rgba(255,255,255,0.15);
+      --text: #f0efe9;
+      --muted: #666;
+      --subtle: #1a1a18;
+      --interval-bg: #162a44;
+      --interval-text: #7db8f5;
+      --easy-bg: #0d2e22;
+      --easy-text: #5ecba1;
+      --longrun-bg: #2d1e06;
+      --longrun-text: #f5b942;
+      --raceday-bg: #1e1040;
+      --raceday-text: #c4b5fd;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, 'SF Pro Text', sans-serif; overflow: hidden; }
+
+  .app { display: flex; flex-direction: column; height: 100vh; padding-top: var(--safe-top); }
+
+  /* Header */
+  .header { padding: 14px 16px 10px; border-bottom: 0.5px solid var(--border); background: var(--card); }
+  .header h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+  .header p { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+  /* Tab bar */
+  .tabs { display: flex; background: var(--card); border-bottom: 0.5px solid var(--border); }
+  .tab { flex: 1; padding: 10px 0; font-size: 13px; font-weight: 500; text-align: center; border: none; background: none; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: color .15s, border-color .15s; }
+  .tab.active { color: var(--easy); border-bottom-color: var(--easy); }
+
+  /* Content */
+  .views { flex: 1; overflow: hidden; position: relative; }
+  .view { position: absolute; inset: 0; overflow-y: auto; padding: 12px 14px; display: none; -webkit-overflow-scrolling: touch; }
+  .view.active { display: block; }
+
+  /* Legend */
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .leg { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+  .leg-pip { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Calendar */
+  .month-block { margin-bottom: 20px; }
+  .month-label { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 8px; letter-spacing: -0.2px; }
+  .month-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 2px; }
+  .dh { font-size: 9px; color: var(--muted); text-align: center; padding: 3px 0; font-weight: 500; }
+  .dc { width: 100%; aspect-ratio: 1; border: none; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 6px; cursor: default; padding: 0; }
+  .dc.clickable { cursor: pointer; }
+  .dc.clickable:active { background: var(--subtle); }
+  .dc-num { font-size: 11px; color: var(--text); line-height: 1; }
+  .dc.past .dc-num { color: var(--muted); }
+  .dc.today { outline: 2px solid var(--today-ring); outline-offset: -2px; border-radius: 6px; }
+  .dc.today .dc-num { font-weight: 700; }
+  .dc-pip { width: 5px; height: 5px; border-radius: 50%; }
+
+  /* Week view */
+  .week-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .nav-btn { width: 32px; height: 32px; border-radius: 8px; border: 0.5px solid var(--border-mid); background: var(--card); color: var(--text); font-size: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+  .nav-btn:active { background: var(--subtle); }
+  .week-info { flex: 1; }
+  .week-title { font-size: 15px; font-weight: 600; letter-spacing: -0.3px; }
+  .week-dates { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+  .day-row { background: var(--card); border: 0.5px solid var(--border); border-radius: 10px; margin-bottom: 6px; overflow: hidden; }
+  .day-hdr { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; }
+  .day-hdr:active { background: var(--subtle); }
+  .day-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .day-meta { flex: 1; min-width: 0; }
+  .day-date-label { font-size: 11px; color: var(--muted); }
+  .day-title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .day-chev { font-size: 12px; color: var(--muted); transition: transform .2s; flex-shrink: 0; }
+  .day-chev.open { transform: rotate(180deg); }
+  .day-body { max-height: 0; overflow: hidden; transition: max-height .25s ease; }
+  .day-body.open { max-height: 500px; }
+  .day-body-inner { padding: 0 12px 12px; border-top: 0.5px solid var(--border); }
+  .type-row { display: flex; gap: 5px; flex-wrap: wrap; padding: 10px 0 8px; }
+  .type-btn { font-size: 11px; padding: 4px 10px; border-radius: 20px; border: 0.5px solid var(--border-mid); background: none; color: var(--muted); cursor: pointer; font-family: inherit; }
+  .type-btn:active { opacity: .7; }
+  .type-btn.sel-interval { background: var(--interval-bg); color: var(--interval-text); border-color: var(--interval); }
+  .type-btn.sel-easy { background: var(--easy-bg); color: var(--easy-text); border-color: var(--easy); }
+  .type-btn.sel-longrun { background: var(--longrun-bg); color: var(--longrun-text); border-color: var(--longrun); }
+  .type-btn.sel-rest { background: var(--subtle); color: var(--text); border-color: var(--border-mid); }
+  .type-btn.sel-raceday { background: var(--raceday-bg); color: var(--raceday-text); border-color: var(--raceday); }
+  .edit-field { width: 100%; border: 0.5px solid var(--border-mid); border-radius: 8px; padding: 8px 10px; font-size: 13px; font-family: inherit; background: var(--bg); color: var(--text); margin-bottom: 6px; outline: none; }
+  .edit-field:focus { border-color: var(--easy); }
+  textarea.edit-field { resize: vertical; min-height: 70px; line-height: 1.5; }
+  .save-btn { font-size: 12px; padding: 6px 14px; border-radius: 8px; border: 0.5px solid var(--border-mid); background: var(--easy); color: #fff; cursor: pointer; font-family: inherit; font-weight: 500; }
+  .save-btn:active { opacity: .8; }
+  .today-row { border-color: var(--today-ring); }
+  .today-row .day-hdr { background: var(--easy-bg); }
+  .today-badge { font-size: 10px; background: var(--easy); color: #fff; border-radius: 4px; padding: 1px 5px; font-weight: 600; flex-shrink: 0; }
+
+  .pb { height: calc(16px + var(--safe-bottom)); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Halvmaraton: Under 1:45</h1>
+    <p>12-ukers program · Uke 25–36</p>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('cal')">Kalender</button>
+    <button class="tab" onclick="switchTab('week')">Uke</button>
+  </div>
+  <div class="views">
+    <div class="view active" id="view-cal">
+      <div class="legend">
+        <div class="leg"><div class="leg-pip" style="background:#2B7FE8"></div>Intervall</div>
+        <div class="leg"><div class="leg-pip" style="background:#1D9E75"></div>Rolig løp</div>
+        <div class="leg"><div class="leg-pip" style="background:#D97706"></div>Langtur</div>
+        <div class="leg"><div class="leg-pip" style="background:#7C3AED"></div>Løpsdag</div>
+      </div>
+      <div id="cal-content"></div>
+      <div class="pb"></div>
+    </div>
+    <div class="view" id="view-week">
+      <div class="week-nav">
+        <button class="nav-btn" onclick="changeWeek(-1)">&#8249;</button>
+        <div class="week-info">
+          <div class="week-title" id="wlabel"></div>
+          <div class="week-dates" id="wdates"></div>
+        </div>
+        <button class="nav-btn" onclick="changeWeek(1)">&#8250;</button>
+      </div>
+      <div id="week-content"></div>
+      <div class="pb"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const WEEK_START = new Date(2025,5,16);
+const today = new Date(); today.setHours(0,0,0,0);
+const MN = ['jan','feb','mar','apr','mai','jun','jul','aug','sep','okt','nov','des'];
+const DN = ['Man','Tir','Ons','Tor','Fre','Lør','Søn'];
+const PIPS = {interval:'#2B7FE8', easy:'#1D9E75', longrun:'#D97706', raceday:'#7C3AED', rest:null};
+const DOT_COLORS = {interval:'#2B7FE8', easy:'#1D9E75', longrun:'#D97706', raceday:'#7C3AED', rest:'#ccc'};
+
+const BASE = [
+  [{type:'easy',title:'6–7 km rolig løping',body:'Start uken rolig med en behagelig joggetur i en fart som føles uanstrengende.'},{type:'interval',title:'Intervaller 10 x 3 min',body:'Varm opp 10 min. 1 min pause mellom dragene. Løp på 4.55–4.50 min/km. Jogg ned 5 min.'},{type:'rest',title:'Fri',body:''},{type:'easy',title:'7 km rolig løping',body:'Syv km i din rolige fart. Er det vanskelig å snakke, roe ned farten.'},{type:'interval',title:'Intervaller 6 x 1000 m',body:'Varm opp 10 min. 90 sek pause. Løp på 5.00–4.55 min/km.'},{type:'rest',title:'Fri',body:''},{type:'longrun',title:'14 km rolig langtur',body:'Hold en rolig og avslappet fart i fjorten kilometer.'}],
+  [{type:'easy',title:'6–7 km rolig løping',body:'Rolig joggetur for å starte uken.'},{type:'interval',title:'Fartslek 4 x 3-2-1 min',body:'1 min gående pause. Gjenta 4 ganger: 3 min i 4.55, 2 min i 4.50, 1 min i 4.45 min/km.'},{type:'rest',title:'Fri',body:''},{type:'easy',title:'7 km rolig løping',body:'Prøv gjerne nye ruter.'},{type:'interval',title:'Intervall 3 x 2000 m',body:'Varm opp 10 min. 90 sek pause. Løp på 5.00–4.55 min/km.'},{type:'longrun',title:'15 km langtur (flyttet fra søn 29. jun)',body:'Hold rolig fart i femten kilometer.'},{type:'rest',title:'Fri',body:''}],
+  [{type:'easy',title:'6–7 km rolig løping',body:'Rolig start.'},{type:'interval',title:'Intervall 8x2 min + 10x1 min',body:'Pause 50% av dragtiden. 2 min: 4.50 min/km. 1 min: 4.40 min/km.'},{type:'rest',title:'Fri',body:''},{type:'easy',title:'8 km rolig løping',body:'Åtte kilometer i behagelig fart.'},{type:'interval',title:'Intervall 7 x 1000 m',body:'Varm opp 10 min. 60 sek pause. Løp på 4.55 min/km.'},{type:'longrun',title:'16 km langtur (flyttet fra søn 6. jul)',body:'Hold rolig og avslappet fart i seksten kilometer.'},{type:'rest',title:'Fri',body:''}],
+  [{type:'easy',title:'6–7 km rolig løping',body:'Rolig start.'},{type:'interval',title:'Fartslek 3x3+5x2+8x1 min',body:'1 min gående pause. 3 min: 4.55, 2 min: 4.50, 1 min: 4.45 min/km.'},{type:'rest',title:'Fri',body:''},{type:'easy',title:'8 km rolig løping',body:'Hold deg til planen.'},{type:'interval',title:'Intervall 2 x 3000 m',body:'Varm opp 10 min. 90 sek pause. Løp på 5.00–4.55 min/km.'},{type:'longrun',title:'17 km langtur (flyttet fra søn 13. jul)',body:'Hold rolig og avslappet fart i sytten kilometer.'},{type:'rest',title:'Fri',body:''}],
+  [{type:'easy',title:'6–7 km rolig løping',body:'Rolig joggetur.'},{type:'interval',title:'Intervaller 10 x 3 min',body:'Varm opp 10 min. 1 min pause. Løp på 4.50 min/km.'},{type:'rest',title:'Fri',body:''},{type:'easy',title:'9 km rolig løping',body:'Ni kilometer i behagelig fart.'},{type:'interval',title:'Intervall 8 x 1000 m',body:'Varm opp 10 min. 60 sek pause. Løp på 4.55 min/km.'},{type:'rest',title:'Fri',body:''},{type:'longrun',title:'16 km progressiv langtur',body:'Rolig de første 5 km, deretter 10 sek raskere annenhver km. 1–5 km: 6.10, ..., 15–16 km: 5.10 min/km.'}],
+  [{type:'easy',title:'6–7 km rolig løping',body:'Rolig start.'},{type:'interval',title:'Fartslek 5 x 3-2-1 min',body:'Fem gjentagelser, 1 min gående pause. 3 min: 4.55, 2 min: 4.50, 1 min: 4.45 min/km.'},{type:'rest',title:'Fri',body:''},{type:'easy',title:'9 km rolig løping',body:'Varier underlaget.'},{type:'interval',title:'Intervall 3 x 3000 m',body:'Varm opp 10 min. 90 sek pause. Løp på 5.00–4.55 min/km.'},{type:'longrun',title:'18 km langtur (flyttet fra søn 27. jul)',body:'Hold rolig fart i atten kilometer. Ha gjerne med drikke.'},{type:'rest',title:'Fri',body:''}],
+  [{type:'easy',title:'6–7 km rolig løping',body:'Rolig start.'},{type:'interval',title:'10x2 min + 10x1 min',body:'Pause 50% av dragtiden. 2 min: 4.50. 1 min: 4.40 min/km.'},{type:'rest',title:'Fri',body:''},{type:'easy',title:'10 km rolig løping',body:'Ti kilometer.'},{type:'interval',title:'Intervall 10 x 1000 m',body:'Varm opp 10 min. 60 sek pause. Løp på 4.55 min/km.'},{type:'rest',title:'Fri',body:''},{type:'longrun',title:'18 km progressiv langtur',body:'Rolig de første 5 km, deretter 10 sek raskere annenhver km. 1–5 km: 6.20, ..., 17–18 km: 5.10 min/km.'}],
+  [{type:'easy',title:'6–7 km rolig løping',body:'Rolig start.'},{type:'interval',title:'Fartslek 7-6-5-4-3-2-1 min',body:'1 min gående pause. Start 5.10 min/km, 5 sek raskere per drag. Siste minutt: 4.40 min/km.'},{type:'rest',title:'Fri',body:''},{type:'easy',title:'10 km rolig løping',body:'Ti kilometer.'},{type:'interval',title:'Intervall 3 x 3000 m',body:'Varm opp 10 min. 90 sek pause. Løp på 5.00–4.55 min/km.'},{type:'rest',title:'Fri',body:''},{type:'longrun',title:'20 km rolig langtur',body:'Tjue kilometer rolig. Løp gjerne med noen.'}],
+  [{type:'easy',title:'6–7 km rolig løping',body:'Rolig start.'},{type:'interval',title:'Intervaller 12 x 3 min',body:'Legg gjerne økta til konkurranseløypa. 1 min pause. Løp på 4.50 min/km.'},{type:'rest',title:'Fri',body:''},{type:'easy',title:'11 km rolig løping',body:'Elleve kilometer.'},{type:'interval',title:'12 x 1000 m',body:'Varm opp 10 min. 60 sek pause. Løp på 5.00–4.55 min/km.'},{type:'rest',title:'Fri',body:''},{type:'longrun',title:'20 km progressiv langtur',body:'Rolig de første 5 km, deretter 10 sek raskere annenhver km. 1–5 km: 6.30, ..., 19–20 km: 5.10 min/km.'}],
+  [{type:'easy',title:'6–7 km rolig løping',body:'Det nærmer seg løp!'},{type:'interval',title:'Fartslek 8-7-6-5-4-3-2-1 min',body:'1 min gående pause. Start 5.10 min/km, 5 sek raskere per drag. Siste minutt: 4.35 min/km.'},{type:'rest',title:'Fri',body:''},{type:'easy',title:'12 km rolig løping',body:'Tolv kilometer.'},{type:'interval',title:'Intervall 4 x 3000 m',body:'Den mest krevende! 90 sek pause. Løp 5.00–4.55 min/km. Gir svaret på om du er klar for 1:45!'},{type:'rest',title:'Fri',body:''},{type:'longrun',title:'22 km rolig langtur',body:'Tjueto kilometer i rolig og avslappet fart.'}],
+  [{type:'easy',title:'6–7 km rolig løping',body:'Nest siste uke – formtoppingen starter.'},{type:'interval',title:'10 min + 10x2 min + 10 min',body:'10 min i 5.00. 90 sek pause. 10x2 min i 4.50 med 45 sek pause. Avslutt 10 min i 5.00 min/km.'},{type:'rest',title:'Fri',body:''},{type:'easy',title:'12 km rolig løping',body:'Tolv kilometer.'},{type:'interval',title:'Intervall 8 x 1000 m',body:'Varm opp 10 min. 60 sek pause. Løp 4.55 min/km. Kun 10 dager til løpet!'},{type:'rest',title:'Fri',body:''},{type:'longrun',title:'14 km rolig langtur',body:'Kutt km og begynn formtoppingen.'}],
+  [{type:'easy',title:'6–7 km rolig løping',body:'Siste treningsuke!'},{type:'interval',title:'5x3 min + 5x2 min',body:'1 min pause. 3 min: 4.55. 2 min: 4.50 min/km. Avslutt 10 min rolig jogg.'},{type:'rest',title:'Fri',body:'Tenk gjennom tøy – ikke kjøp nytt.'},{type:'easy',title:'6 km rolig løping',body:'Løp en kjent rute og ta innover deg innsatsen du har lagt ned!'},{type:'rest',title:'Fri',body:'Spar overskuddet til løpsdagen.'},{type:'easy',title:'4 km rolig løping',body:'Rist ut nervøsiteten. Kom deg tidlig i seng.'},{type:'raceday',title:'LØPSDAG!',body:'Spis lett frokost 2 timer før. Varm opp 10 min med 2–3 stigningsløp. Ikke raskere enn 5.00 min/km de første km. Hold jevnt i første halvdel, øk de siste 5–6 km!'}],
+];
+
+function loadProg() {
+  try { const s = localStorage.getItem('hm-prog'); if(s) return JSON.parse(s); } catch(e) {}
+  return JSON.parse(JSON.stringify(BASE));
+}
+function saveProg() {
+  try { localStorage.setItem('hm-prog', JSON.stringify(prog)); } catch(e) {}
+}
+let prog = loadProg();
+
+let currentWeek = 0;
+const diff = Math.floor((today - WEEK_START) / (7*24*60*60*1000));
+if(diff >= 0 && diff < 12) currentWeek = diff;
+
+function getDate(wi, di) {
+  const d = new Date(WEEK_START);
+  d.setDate(d.getDate() + wi*7 + di);
+  return d;
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', (i===0&&tab==='cal')||(i===1&&tab==='week')));
+  document.getElementById('view-cal').classList.toggle('active', tab==='cal');
+  document.getElementById('view-week').classList.toggle('active', tab==='week');
+}
+
+// Calendar
+function renderCalendar() {
+  const el = document.getElementById('cal-content');
+  el.innerHTML = '';
+  const months = {};
+  for(let wi=0;wi<12;wi++) for(let di=0;di<7;di++) {
+    const d = getDate(wi,di);
+    const k = d.getFullYear()+'-'+d.getMonth();
+    if(!months[k]) months[k] = {year:d.getFullYear(), month:d.getMonth(), days:[]};
+    months[k].days.push({d,wi,di,day:prog[wi][di]});
+  }
+  Object.values(months).forEach(m => {
+    const block = document.createElement('div');
+    block.className = 'month-block';
+    const lbl = document.createElement('div');
+    lbl.className = 'month-label';
+    const mn = MN[m.month];
+    lbl.textContent = mn.charAt(0).toUpperCase()+mn.slice(1)+' '+m.year;
+    block.appendChild(lbl);
+    const grid = document.createElement('div');
+    grid.className = 'month-grid';
+    DN.forEach(n => { const h=document.createElement('div');h.className='dh';h.textContent=n[0];grid.appendChild(h); });
+    let dow = new Date(m.year,m.month,1).getDay();
+    dow = dow===0?6:dow-1;
+    for(let i=0;i<dow;i++) { const e=document.createElement('div');e.className='dc';grid.appendChild(e); }
+    const dim = new Date(m.year,m.month+1,0).getDate();
+    for(let day=1;day<=dim;day++) {
+      const thisDate = new Date(m.year,m.month,day);
+      const isToday = thisDate.getTime()===today.getTime();
+      const isPast = thisDate<today&&!isToday;
+      const entry = m.days.find(x=>x.d.getDate()===day);
+      const btn = document.createElement('button');
+      btn.className = 'dc'+(entry?' clickable':'')+(isToday?' today':'')+(isPast?' past':'');
+      const num = document.createElement('span');
+      num.className = 'dc-num';
+      num.textContent = day;
+      btn.appendChild(num);
+      if(entry) {
+        const pip = PIPS[entry.day.type];
+        if(pip) {
+          const p = document.createElement('div');
+          p.className = 'dc-pip';
+          p.style.background = pip;
+          btn.appendChild(p);
+        }
+        btn.onclick = () => { currentWeek=entry.wi; switchTab('week'); renderWeek(); openDay(entry.wi,entry.di); };
+      }
+      grid.appendChild(btn);
+    }
+    block.appendChild(grid);
+    el.appendChild(block);
+  });
+}
+
+// Week
+let openDayKey = null;
+function openDay(wi,di) {
+  const k=wi+'-'+di;
+  openDayKey=openDayKey===k?null:k;
+  renderWeek();
+}
+function changeWeek(dir) {
+  currentWeek=Math.max(0,Math.min(11,currentWeek+dir));
+  openDayKey=null;
+  renderWeek();
+}
+
+function renderWeek() {
+  const ws=new Date(WEEK_START); ws.setDate(ws.getDate()+currentWeek*7);
+  const we=new Date(ws); we.setDate(we.getDate()+6);
+  document.getElementById('wlabel').textContent='Uke '+(25+currentWeek);
+  document.getElementById('wdates').textContent=ws.getDate()+'. '+MN[ws.getMonth()]+' – '+we.getDate()+'. '+MN[we.getMonth()];
+  const container=document.getElementById('week-content');
+  container.innerHTML='';
+  for(let di=0;di<7;di++) {
+    const d=getDate(currentWeek,di);
+    const day=prog[currentWeek][di];
+    const isToday=d.getTime()===today.getTime();
+    const isPast=d<today&&!isToday;
+    const key=currentWeek+'-'+di;
+    const isOpen=openDayKey===key;
+    const row=document.createElement('div');
+    row.className='day-row'+(isToday?' today-row':'');
+    const hdr=document.createElement('div');
+    hdr.className='day-hdr';
+    const dot=document.createElement('div');
+    dot.className='day-dot';
+    dot.style.background=DOT_COLORS[day.type]||'#ccc';
+    const meta=document.createElement('div');
+    meta.className='day-meta';
+    const dl=document.createElement('div');
+    dl.className='day-date-label';
+    dl.textContent=DN[di]+' '+d.getDate()+'. '+MN[d.getMonth()];
+    const dt=document.createElement('div');
+    dt.className='day-title';
+    dt.textContent=day.title;
+    if(isPast) dt.style.opacity='0.5';
+    meta.appendChild(dl); meta.appendChild(dt);
+    const chev=document.createElement('span');
+    chev.className='day-chev'+(isOpen?' open':'');
+    chev.textContent='⌄';
+    hdr.appendChild(dot);
+    if(isToday){const b=document.createElement('span');b.className='today-badge';b.textContent='I dag';hdr.appendChild(b);}
+    hdr.appendChild(meta);
+    hdr.appendChild(chev);
+    hdr.onclick=()=>openDay(currentWeek,di);
+    row.appendChild(hdr);
+    const body=document.createElement('div');
+    body.className='day-body'+(isOpen?' open':'');
+    const inner=document.createElement('div');
+    inner.className='day-body-inner';
+    const typeRow=document.createElement('div');
+    typeRow.className='type-row';
+    [['interval','Intervall'],['easy','Rolig løp'],['longrun','Langtur'],['rest','Fri'],['raceday','Løpsdag']].forEach(([t,lbl])=>{
+      const btn=document.createElement('button');
+      btn.className='type-btn'+(day.type===t?' sel-'+t:'');
+      btn.textContent=lbl;
+      btn.onclick=()=>{prog[currentWeek][di].type=t;saveProg();renderWeek();renderCalendar();openDayKey=key;};
+      typeRow.appendChild(btn);
+    });
+    inner.appendChild(typeRow);
+    const ti=document.createElement('input');
+    ti.className='edit-field'; ti.value=day.title; ti.placeholder='Tittel...';
+    inner.appendChild(ti);
+    const bi=document.createElement('textarea');
+    bi.className='edit-field'; bi.value=day.body; bi.placeholder='Beskrivelse...';
+    inner.appendChild(bi);
+    const sb=document.createElement('button');
+    sb.className='save-btn'; sb.textContent='Lagre';
+    sb.onclick=()=>{prog[currentWeek][di].title=ti.value;prog[currentWeek][di].body=bi.value;saveProg();renderWeek();renderCalendar();openDayKey=key;};
+    inner.appendChild(sb);
+    body.appendChild(inner);
+    row.appendChild(body);
+    container.appendChild(row);
+  }
+}
+
+renderCalendar();
+renderWeek();
+</script>
+</body>
+</html>
